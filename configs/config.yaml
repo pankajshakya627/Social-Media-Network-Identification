@@ -1,0 +1,247 @@
+# Project configuration
+project:
+  name: "social-media-network-identification"
+  version: "0.1.0"
+  seed: 42
+  device: "auto" # auto, cpu, cuda, mps
+
+# Data configuration
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  external_dir: "data/external"
+  cache_dir: ".cache"
+
+  # Supported datasets
+  datasets:
+    - cora
+    - citeseer
+    - pubmed
+    - karate
+    - custom
+
+  # Data processing
+  processing:
+    normalize_features: true
+    add_self_loops: true
+    to_undirected: true
+    train_ratio: 0.6
+    val_ratio: 0.2
+    test_ratio: 0.2
+
+# Feature engineering
+features:
+  structural:
+    enabled: true
+    features:
+      - degree
+      - clustering_coefficient
+      - betweenness_centrality
+      - pagerank
+      - eigenvector_centrality
+
+  embeddings:
+    node2vec:
+      enabled: true
+      dimensions: 128
+      walk_length: 80
+      num_walks: 10
+      p: 1.0
+      q: 1.0
+      workers: 4
+
+    deepwalk:
+      enabled: true
+      dimensions: 128
+      walk_length: 80
+      num_walks: 10
+      workers: 4
+
+# Model configurations
+models:
+  # Baseline: Graph Convolutional Network
+  gcn:
+    hidden_channels: [64, 32]
+    dropout: 0.5
+    activation: "relu"
+    use_batch_norm: true
+
+  # Baseline: Graph Attention Network
+  gat:
+    hidden_channels: [64, 32]
+    heads: [8, 1]
+    dropout: 0.6
+    attention_dropout: 0.6
+    activation: "elu"
+
+  # Baseline: GraphSAGE
+  graphsage:
+    hidden_channels: [64, 32]
+    dropout: 0.5
+    aggregator: "mean" # mean, max, lstm
+    activation: "relu"
+
+  # Novel: HyGAT (Hybrid Graph Attention Transformer)
+  hygat:
+    # Feature extraction stage
+    feature_dim: 256
+    use_node2vec: true
+    use_deepwalk: true
+    use_structural: true
+
+    # Local attention (GAT)
+    gat_layers: 2
+    gat_heads: 8
+    gat_hidden: 64
+    gat_dropout: 0.5
+
+    # Global attention (Transformer)
+    transformer_layers: 2
+    transformer_heads: 8
+    transformer_dim: 256
+    transformer_ff_dim: 512
+    transformer_dropout: 0.1
+
+    # Community aggregation
+    num_communities: 10
+    community_hidden: 128
+    use_cross_attention: true
+
+    # Multi-task heads
+    node_classification: true
+    community_detection: true
+    network_identification: true
+
+    # Training
+    multi_task_weights:
+      node: 1.0
+      community: 0.3
+      network: 0.3
+
+# Community detection
+community:
+  algorithms:
+    - louvain
+    - leiden
+    - spectral
+
+  louvain:
+    resolution: 1.0
+    random_state: 42
+
+  leiden:
+    resolution: 1.0
+    n_iterations: -1
+
+  spectral:
+    n_clusters: 10
+    assign_labels: "kmeans"
+
+# Training configuration
+training:
+  epochs: 200
+  batch_size: 32
+  learning_rate: 0.01
+  weight_decay: 0.0005
+  patience: 20
+  min_delta: 0.001
+
+  optimizer: "adam" # adam, adamw, sgd
+  scheduler:
+    type: "cosine" # step, cosine, plateau
+    step_size: 50
+    gamma: 0.5
+    t_max: 200
+
+  mixed_precision: true
+  gradient_clip: 1.0
+  accumulation_steps: 1
+
+# Hyperparameter tuning
+tuning:
+  enabled: true
+  n_trials: 100
+  timeout: 3600 # seconds
+  pruner: "median"
+  sampler: "tpe"
+
+  search_space:
+    learning_rate: [0.0001, 0.1]
+    hidden_channels: [32, 64, 128, 256]
+    dropout: [0.3, 0.7]
+    heads: [4, 8, 16]
+
+# Evaluation
+evaluation:
+  metrics:
+    classification:
+      - accuracy
+      - f1_macro
+      - f1_micro
+      - auc_roc
+      - mcc
+
+    community:
+      - nmi
+      - ari
+      - modularity
+
+    embedding:
+      - silhouette
+      - clustering_purity
+
+  cross_validation:
+    enabled: true
+    n_splits: 5
+    stratified: true
+
+# MLflow configuration
+mlflow:
+  tracking_uri: "mlruns"
+  experiment_name: "social-media-network-identification"
+  log_models: true
+  log_artifacts: true
+
+  model_registry:
+    enabled: true
+    stages:
+      - staging
+      - production
+
+# Serving configuration
+serving:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  timeout: 60
+
+  cors:
+    enabled: true
+    origins: ["*"]
+
+  rate_limiting:
+    enabled: true
+    requests_per_minute: 100
+
+# Monitoring
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+
+  grafana:
+    enabled: true
+    port: 3000
+
+  drift_detection:
+    enabled: true
+    threshold: 0.1
+    check_interval: 3600 # seconds
+
+# Logging
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/app.log"
+  rotation: "1 day"
+  retention: "7 days"

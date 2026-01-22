@@ -1,8 +1,8 @@
 """Feature engineering module."""
 
-from src.features.structural import StructuralFeatureExtractor
-from src.features.embeddings import Node2VecEmbedding, DeepWalkEmbedding
+from src.features.embeddings import DeepWalkEmbedding, Node2VecEmbedding
 from src.features.feature_store import FeatureStore
+from src.features.structural import StructuralFeatureExtractor
 
 __all__ = [
     "StructuralFeatureExtractor",

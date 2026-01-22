@@ -8,7 +8,6 @@ clustering coefficient, betweenness centrality, PageRank, etc.
 from __future__ import annotations
 
 import logging
-from typing import Literal
 
 import networkx as nx
 import numpy as np
@@ -21,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 class StructuralFeatureExtractor:
     """Extract structural features from graphs."""
-    
+
     AVAILABLE_FEATURES = [
         "degree",
         "in_degree",
@@ -34,7 +33,7 @@ class StructuralFeatureExtractor:
         "core_number",
         "triangles",
     ]
-    
+
     def __init__(
         self,
         features: list[str] | None = None,
@@ -42,55 +41,55 @@ class StructuralFeatureExtractor:
     ):
         """
         Initialize structural feature extractor.
-        
+
         Args:
             features: List of features to extract. If None, uses all available.
             normalize: Whether to normalize features to [0, 1].
         """
         self.features = features or self.AVAILABLE_FEATURES
         self.normalize = normalize
-        
+
         # Validate features
         invalid = set(self.features) - set(self.AVAILABLE_FEATURES)
         if invalid:
             raise ValueError(f"Invalid features: {invalid}")
-    
+
     def extract(self, data: Data) -> torch.Tensor:
         """
         Extract structural features from graph.
-        
+
         Args:
             data: PyTorch Geometric Data object.
-            
+
         Returns:
             Tensor of shape (num_nodes, num_features).
         """
         logger.info(f"Extracting structural features: {self.features}")
-        
+
         # Convert to NetworkX for feature computation
         G = to_networkx(data, to_undirected=True)
-        
+
         feature_matrix = []
-        
+
         for feature_name in self.features:
             values = self._compute_feature(G, feature_name)
             feature_matrix.append(values)
-        
+
         # Stack features
         features = np.column_stack(feature_matrix)
-        
+
         # Normalize if requested
         if self.normalize:
             features = self._normalize(features)
-        
+
         logger.info(f"Extracted {features.shape[1]} structural features")
-        
+
         return torch.tensor(features, dtype=torch.float)
-    
+
     def _compute_feature(self, G: nx.Graph, name: str) -> np.ndarray:
         """Compute a single feature."""
         num_nodes = G.number_of_nodes()
-        
+
         if name == "degree":
             values = dict(G.degree())
         elif name == "in_degree":
@@ -114,7 +113,7 @@ class StructuralFeatureExtractor:
                 values = nx.eigenvector_centrality(G, max_iter=1000)
             except nx.PowerIterationFailedConvergence:
                 logger.warning("Eigenvector centrality failed to converge, using zeros")
-                values = {n: 0.0 for n in G.nodes()}
+                values = dict.fromkeys(G.nodes(), 0.0)
         elif name == "pagerank":
             values = nx.pagerank(G)
         elif name == "core_number":
@@ -123,19 +122,19 @@ class StructuralFeatureExtractor:
             values = nx.triangles(G)
         else:
             raise ValueError(f"Unknown feature: {name}")
-        
+
         # Convert to ordered array
         return np.array([values.get(i, 0) for i in range(num_nodes)])
-    
+
     def _normalize(self, features: np.ndarray) -> np.ndarray:
         """Normalize features to [0, 1]."""
         min_vals = features.min(axis=0, keepdims=True)
         max_vals = features.max(axis=0, keepdims=True)
-        
+
         # Avoid division by zero
         range_vals = max_vals - min_vals
         range_vals[range_vals == 0] = 1
-        
+
         return (features - min_vals) / range_vals
 
 
@@ -146,12 +145,12 @@ def extract_structural_features(
 ) -> torch.Tensor:
     """
     Convenience function to extract structural features.
-    
+
     Args:
         data: PyTorch Geometric Data object.
         features: Features to extract.
         normalize: Whether to normalize.
-        
+
     Returns:
         Feature tensor.
     """

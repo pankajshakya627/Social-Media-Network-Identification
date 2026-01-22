@@ -7,7 +7,6 @@ using Pydantic for type safety and YAML for human-readable configs.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Any, Literal
 
@@ -18,7 +17,7 @@ from pydantic_settings import BaseSettings
 
 class ProjectConfig(BaseModel):
     """Project-level configuration."""
-    
+
     name: str = "social-media-network-identification"
     version: str = "0.1.0"
     seed: int = 42
@@ -27,7 +26,7 @@ class ProjectConfig(BaseModel):
 
 class DataConfig(BaseModel):
     """Data pipeline configuration."""
-    
+
     raw_dir: str = "data/raw"
     processed_dir: str = "data/processed"
     external_dir: str = "data/external"
@@ -37,14 +36,14 @@ class DataConfig(BaseModel):
 
 class ProcessingConfig(BaseModel):
     """Data processing configuration."""
-    
+
     normalize_features: bool = True
     add_self_loops: bool = True
     to_undirected: bool = True
     train_ratio: float = 0.6
     val_ratio: float = 0.2
     test_ratio: float = 0.2
-    
+
     @field_validator("train_ratio", "val_ratio", "test_ratio")
     @classmethod
     def validate_ratio(cls, v: float) -> float:
@@ -55,7 +54,7 @@ class ProcessingConfig(BaseModel):
 
 class Node2VecConfig(BaseModel):
     """Node2Vec embedding configuration."""
-    
+
     enabled: bool = True
     dimensions: int = 128
     walk_length: int = 80
@@ -67,7 +66,7 @@ class Node2VecConfig(BaseModel):
 
 class DeepWalkConfig(BaseModel):
     """DeepWalk embedding configuration."""
-    
+
     enabled: bool = True
     dimensions: int = 128
     walk_length: int = 80
@@ -77,12 +76,15 @@ class DeepWalkConfig(BaseModel):
 
 class FeatureConfig(BaseModel):
     """Feature engineering configuration."""
-    
+
     structural_enabled: bool = True
     structural_features: list[str] = Field(
         default_factory=lambda: [
-            "degree", "clustering_coefficient", "betweenness_centrality",
-            "pagerank", "eigenvector_centrality"
+            "degree",
+            "clustering_coefficient",
+            "betweenness_centrality",
+            "pagerank",
+            "eigenvector_centrality",
         ]
     )
     node2vec: Node2VecConfig = Field(default_factory=Node2VecConfig)
@@ -91,7 +93,7 @@ class FeatureConfig(BaseModel):
 
 class GCNConfig(BaseModel):
     """GCN model configuration."""
-    
+
     hidden_channels: list[int] = Field(default_factory=lambda: [64, 32])
     dropout: float = 0.5
     activation: str = "relu"
@@ -100,7 +102,7 @@ class GCNConfig(BaseModel):
 
 class GATConfig(BaseModel):
     """GAT model configuration."""
-    
+
     hidden_channels: list[int] = Field(default_factory=lambda: [64, 32])
     heads: list[int] = Field(default_factory=lambda: [8, 1])
     dropout: float = 0.6
@@ -110,7 +112,7 @@ class GATConfig(BaseModel):
 
 class GraphSAGEConfig(BaseModel):
     """GraphSAGE model configuration."""
-    
+
     hidden_channels: list[int] = Field(default_factory=lambda: [64, 32])
     dropout: float = 0.5
     aggregator: Literal["mean", "max", "lstm"] = "mean"
@@ -119,36 +121,36 @@ class GraphSAGEConfig(BaseModel):
 
 class HyGATConfig(BaseModel):
     """HyGAT (Hybrid Graph Attention Transformer) configuration."""
-    
+
     # Feature extraction
     feature_dim: int = 256
     use_node2vec: bool = True
     use_deepwalk: bool = True
     use_structural: bool = True
-    
+
     # Local attention (GAT)
     gat_layers: int = 2
     gat_heads: int = 8
     gat_hidden: int = 64
     gat_dropout: float = 0.5
-    
+
     # Global attention (Transformer)
     transformer_layers: int = 2
     transformer_heads: int = 8
     transformer_dim: int = 256
     transformer_ff_dim: int = 512
     transformer_dropout: float = 0.1
-    
+
     # Community aggregation
     num_communities: int = 10
     community_hidden: int = 128
     use_cross_attention: bool = True
-    
+
     # Multi-task
     node_classification: bool = True
     community_detection: bool = True
     network_identification: bool = True
-    
+
     # Loss weights
     node_weight: float = 1.0
     community_weight: float = 0.3
@@ -157,7 +159,7 @@ class HyGATConfig(BaseModel):
 
 class ModelsConfig(BaseModel):
     """Models configuration."""
-    
+
     gcn: GCNConfig = Field(default_factory=GCNConfig)
     gat: GATConfig = Field(default_factory=GATConfig)
     graphsage: GraphSAGEConfig = Field(default_factory=GraphSAGEConfig)
@@ -166,7 +168,7 @@ class ModelsConfig(BaseModel):
 
 class TrainingConfig(BaseModel):
     """Training configuration."""
-    
+
     epochs: int = 200
     batch_size: int = 32
     learning_rate: float = 0.01
@@ -181,7 +183,7 @@ class TrainingConfig(BaseModel):
 
 class SchedulerConfig(BaseModel):
     """Learning rate scheduler configuration."""
-    
+
     type: Literal["step", "cosine", "plateau"] = "cosine"
     step_size: int = 50
     gamma: float = 0.5
@@ -190,7 +192,7 @@ class SchedulerConfig(BaseModel):
 
 class TuningConfig(BaseModel):
     """Hyperparameter tuning configuration."""
-    
+
     enabled: bool = True
     n_trials: int = 100
     timeout: int = 3600
@@ -200,13 +202,11 @@ class TuningConfig(BaseModel):
 
 class EvaluationConfig(BaseModel):
     """Evaluation configuration."""
-    
+
     classification_metrics: list[str] = Field(
         default_factory=lambda: ["accuracy", "f1_macro", "f1_micro", "auc_roc", "mcc"]
     )
-    community_metrics: list[str] = Field(
-        default_factory=lambda: ["nmi", "ari", "modularity"]
-    )
+    community_metrics: list[str] = Field(default_factory=lambda: ["nmi", "ari", "modularity"])
     embedding_metrics: list[str] = Field(
         default_factory=lambda: ["silhouette", "clustering_purity"]
     )
@@ -217,7 +217,7 @@ class EvaluationConfig(BaseModel):
 
 class MLflowConfig(BaseModel):
     """MLflow configuration."""
-    
+
     tracking_uri: str = "mlruns"
     experiment_name: str = "social-media-network-identification"
     log_models: bool = True
@@ -226,7 +226,7 @@ class MLflowConfig(BaseModel):
 
 class ServingConfig(BaseModel):
     """API serving configuration."""
-    
+
     host: str = "0.0.0.0"
     port: int = 8000
     workers: int = 4
@@ -235,7 +235,7 @@ class ServingConfig(BaseModel):
 
 class MonitoringConfig(BaseModel):
     """Monitoring configuration."""
-    
+
     prometheus_enabled: bool = True
     prometheus_port: int = 9090
     grafana_enabled: bool = True
@@ -246,7 +246,7 @@ class MonitoringConfig(BaseModel):
 
 class LoggingConfig(BaseModel):
     """Logging configuration."""
-    
+
     level: str = "INFO"
     format: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     file: str = "logs/app.log"
@@ -254,7 +254,7 @@ class LoggingConfig(BaseModel):
 
 class Config(BaseSettings):
     """Main configuration class."""
-    
+
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     data: DataConfig = Field(default_factory=DataConfig)
     processing: ProcessingConfig = Field(default_factory=ProcessingConfig)
@@ -268,47 +268,47 @@ class Config(BaseSettings):
     serving: ServingConfig = Field(default_factory=ServingConfig)
     monitoring: MonitoringConfig = Field(default_factory=MonitoringConfig)
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
-    
+
     model_config = {"extra": "allow"}
 
 
 def load_config(config_path: str | Path | None = None) -> Config:
     """
     Load configuration from YAML file.
-    
+
     Args:
         config_path: Path to configuration file. If None, uses default config.
-        
+
     Returns:
         Loaded Config object.
     """
     if config_path is None:
         config_path = Path(__file__).parent.parent.parent / "configs" / "config.yaml"
-    
+
     config_path = Path(config_path)
-    
+
     if not config_path.exists():
         return Config()
-    
+
     with open(config_path) as f:
         config_dict = yaml.safe_load(f)
-    
+
     # Flatten nested structure
     flat_config = _flatten_config(config_dict)
-    
+
     return Config(**flat_config)
 
 
 def _flatten_config(config_dict: dict[str, Any]) -> dict[str, Any]:
     """Flatten nested configuration dictionary."""
     result = {}
-    
+
     for key, value in config_dict.items():
         if isinstance(value, dict):
             result[key] = value
         else:
             result[key] = value
-    
+
     return result
 
 

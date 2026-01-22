@@ -1,7 +1,7 @@
 """
 Graph Convolutional Network (GCN) implementation.
 
-Reference: Kipf & Welling, "Semi-Supervised Classification with 
+Reference: Kipf & Welling, "Semi-Supervised Classification with
 Graph Convolutional Networks", ICLR 2017.
 """
 
@@ -18,11 +18,11 @@ from src.models.base import BaseModel
 class GCN(BaseModel):
     """
     Graph Convolutional Network for node classification.
-    
+
     Implements the GCN architecture with configurable hidden layers,
     dropout, and batch normalization.
     """
-    
+
     def __init__(
         self,
         in_channels: int,
@@ -34,7 +34,7 @@ class GCN(BaseModel):
     ):
         """
         Initialize GCN.
-        
+
         Args:
             in_channels: Number of input features.
             out_channels: Number of output classes.
@@ -44,13 +44,13 @@ class GCN(BaseModel):
             use_batch_norm: Whether to use batch normalization.
         """
         super().__init__(name="GCN")
-        
+
         self.in_channels = in_channels
         self.out_channels = out_channels
         self.hidden_channels = hidden_channels or [64, 32]
         self.dropout = dropout
         self.use_batch_norm = use_batch_norm
-        
+
         # Activation function
         if activation == "relu":
             self.activation = F.relu
@@ -60,21 +60,21 @@ class GCN(BaseModel):
             self.activation = F.leaky_relu
         else:
             raise ValueError(f"Unknown activation: {activation}")
-        
+
         # Build layers
         self.convs = nn.ModuleList()
         self.batch_norms = nn.ModuleList() if use_batch_norm else None
-        
+
         # Input layer
         channels = [in_channels] + self.hidden_channels
         for i in range(len(channels) - 1):
             self.convs.append(GCNConv(channels[i], channels[i + 1]))
             if use_batch_norm:
                 self.batch_norms.append(nn.BatchNorm1d(channels[i + 1]))
-        
+
         # Output layer
         self.out_conv = GCNConv(self.hidden_channels[-1], out_channels)
-    
+
     def forward(
         self,
         x: torch.Tensor,
@@ -83,11 +83,11 @@ class GCN(BaseModel):
     ) -> torch.Tensor:
         """
         Forward pass through GCN.
-        
+
         Args:
             x: Node features [num_nodes, in_channels].
             edge_index: Edge indices [2, num_edges].
-            
+
         Returns:
             Output logits [num_nodes, out_channels].
         """
@@ -98,12 +98,12 @@ class GCN(BaseModel):
                 x = self.batch_norms[i](x)
             x = self.activation(x)
             x = F.dropout(x, p=self.dropout, training=self.training)
-        
+
         # Output layer (no activation, no dropout)
         x = self.out_conv(x, edge_index)
-        
+
         return x
-    
+
     def _get_embeddings(
         self,
         x: torch.Tensor,
@@ -116,15 +116,17 @@ class GCN(BaseModel):
                 x = self.batch_norms[i](x)
             x = self.activation(x)
         return x
-    
+
     def get_config(self) -> dict:
         """Get model configuration."""
         config = super().get_config()
-        config.update({
-            "in_channels": self.in_channels,
-            "out_channels": self.out_channels,
-            "hidden_channels": self.hidden_channels,
-            "dropout": self.dropout,
-            "use_batch_norm": self.use_batch_norm,
-        })
+        config.update(
+            {
+                "in_channels": self.in_channels,
+                "out_channels": self.out_channels,
+                "hidden_channels": self.hidden_channels,
+                "dropout": self.dropout,
+                "use_batch_norm": self.use_batch_norm,
+            }
+        )
         return config
